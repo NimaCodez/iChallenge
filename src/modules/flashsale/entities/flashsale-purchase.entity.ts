@@ -9,11 +9,13 @@ export class FlashSalePurchase {
   id: number;
 
   @Column({ name: 'user_id' })
+  @OneToOne(() => User)
   @Index()
   userId: number;
 
   @Column({ name: 'campaign_id' })
   @Index()
+  @OneToOne(() => FlashSaleCampaign)
   campaignId: number;
 
   @Column({ name: 'price_paid' })

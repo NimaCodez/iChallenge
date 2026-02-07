@@ -7,15 +7,41 @@ import { Repository } from 'typeorm';
 export class UserService {
   constructor(@InjectRepository(User) private userRepo: Repository<User>) {}
 
-  async checkUserBalance(userId: number) {
-    const user = await this.userRepo.findOne({
+  async findById(userId: number): Promise<User | null> {
+    return this.userRepo.findOne({
       where: {
         id: userId,
       },
     });
+  }
 
-    if (!user) throw new NotFoundException('User not found!');
-    if (!user.walletBalance) throw new BadRequestException('WALLET_NOT_ENOUGH');
+  async checkUserBalance(userId: number, requiredAmount: number): Promise<number> {
+    const user = await this.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found!');
+    }
+
+    if (user.walletBalance < requiredAmount) {
+      throw new BadRequestException('WALLET_NOT_ENOUGH');
+    }
+
     return user.walletBalance;
+  }
+
+  async lowerBalance(userId: number, amount: number): Promise<User> {
+    const user = await this.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found!');
+    }
+
+    if (user.walletBalance < amount) {
+      throw new BadRequestException('WALLET_NOT_ENOUGH');
+    }
+
+    user.walletBalance = user.walletBalance - amount;
+
+    return this.userRepo.save(user);
   }
 }

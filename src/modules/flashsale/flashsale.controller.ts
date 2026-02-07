@@ -1,7 +1,7 @@
 import { Controller, Param, ParseIntPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from 'src/common/guards/auth.guard';
 import { FlashSaleService } from './flashsale.service';
-import { PurchaseDTO } from './purchase.dto';
+import { PurchaseDTO } from './dtos/purchase.dto';
 
 @Controller('flash-sale')
 export class FlashSaleController {

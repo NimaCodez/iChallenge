@@ -1,11 +1,11 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsNumber } from 'class-validator';
 
 export class PurchaseDTO {
-  @IsString()
+  @IsNumber()
   @IsNotEmpty()
   campaignId: number;
 
-  @IsString()
+  @IsNumber()
   @IsNotEmpty()
   userId: number;
 }

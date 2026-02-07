@@ -1,21 +1,24 @@
-import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import { User } from 'src/modules/user/user.entity';
+import { Column, Entity, Index, JoinColumn, OneToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
+import { FlashSaleCampaign } from './flashsale-campaign.entity';
 
 @Entity({ name: 'flash_sale_purchase' })
+@Unique(['userId', 'campaignId'])
 export class FlashSalePurchase {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: 'user_id' })
   @Index()
   userId: number;
 
-  @Column()
+  @Column({ name: 'campaign_id' })
   @Index()
   campaignId: number;
 
-  @Column()
+  @Column({ name: 'price_paid' })
   pricePaid: number;
 
-  @Column()
+  @Column({ name: 'created_at' })
   createdAt: Date;
 }

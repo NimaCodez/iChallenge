@@ -5,18 +5,18 @@ export class FlashSaleCampaign {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: 'product_id' })
   productId: number;
 
-  @Column()
+  @Column({ name: 'discounted_price' })
   discountedPrice: number;
 
-  @Column()
+  @Column({ name: 'limited_stock' })
   limitedStock: number;
 
-  @Column()
+  @Column({ name: 'sold_count' })
   soldCount: number;
 
-  @Column()
+  @Column({ name: 'expires_at' })
   expiresAt: Date;
 }

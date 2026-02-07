@@ -2,7 +2,6 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { PurchaseDTO } from './dtos/purchase.dto';
-import { UserService } from '../user/user.service';
 import { User } from '../user/user.entity';
 import { FlashSalePurchase } from './entities/flashsale-purchase.entity';
 import { FlashSaleCampaign } from './entities/flashsale-campaign.entity';
@@ -25,53 +24,20 @@ export class FlashSaleService {
     @InjectRepository(FlashSalePurchase)
     private fspRepo: Repository<FlashSalePurchase>,
 
-    private userService: UserService,
     private dataSource: DataSource,
   ) {}
 
-  async checkCampaignExpiry(campaignId: number): Promise<FlashSaleCampaign> {
-    const campaign = await this.fsRepo.findOne({
-      where: {
-        id: campaignId,
-      },
-    });
-
-    if (!campaign) {
-      throw new NotFoundException(FlashSaleError.CAMPAIGN_NOT_FOUND);
-    }
-
+  async checkCampaignExpiry(campaignExpiryTime: Date): Promise<boolean> {
     const now = new Date().getTime();
-    const expiresAt = new Date(campaign.expiresAt).getTime();
+    const expiresAt = new Date(campaignExpiryTime).getTime();
     if (now > expiresAt) {
       throw new BadRequestException(FlashSaleError.CAMPAIGN_EXPIRED);
-    }
-
-    return campaign;
-  }
-
-  async checkUserHasNotPurchased(campaignId: number, userId: number): Promise<boolean> {
-    const existingPurchase = await this.fspRepo.findOne({
-      where: {
-        campaignId,
-        userId,
-      },
-    });
-
-    if (existingPurchase) {
-      throw new BadRequestException(FlashSaleError.ALREADY_PURCHASED);
     }
 
     return true;
   }
 
-  async checkPurchaseCriteria(purchaseDto: PurchaseDTO) {
-    const { campaignId, userId } = purchaseDto;
-    await this.checkCampaignExpiry(campaignId);
-    await this.checkUserHasNotPurchased(campaignId, userId);
-  }
-
   async purchase(purchaseDto: PurchaseDTO) {
-    await this.checkPurchaseCriteria(purchaseDto);
     const { campaignId, userId } = purchaseDto;
 
     const queryRunner = this.dataSource.createQueryRunner();
@@ -84,11 +50,23 @@ export class FlashSaleService {
         lock: { mode: 'pessimistic_write' },
       });
 
-      if (!campaign || campaign.limitedStock <= 0) {
+      if (!campaign) throw new NotFoundException('Campaign Was not Found!');
+
+      if (campaign.limitedStock <= 0) {
         throw new BadRequestException(FlashSaleError.STOCK_FULL);
       }
 
-      await this.userService.checkUserBalance(userId, campaign.discountedPrice);
+      await this.checkCampaignExpiry(campaign.expiresAt);
+
+      const userHasPurchased = await queryRunner.manager.findOne(FlashSalePurchase, {
+        where: {
+          userId,
+          campaignId,
+        },
+      });
+      if (userHasPurchased) {
+        throw new BadRequestException(FlashSaleError.ALREADY_PURCHASED);
+      }
 
       const user = await queryRunner.manager.findOne(User, {
         where: { id: userId },
@@ -112,7 +90,9 @@ export class FlashSaleService {
 
       await queryRunner.manager.save(newPurchase);
 
-      await this.userService.lowerBalance(userId, campaign.discountedPrice);
+      const newUserBalance = user.walletBalance - campaign.discountedPrice;
+      user.walletBalance = newUserBalance;
+      await queryRunner.manager.save(user);
 
       campaign.limitedStock = campaign.limitedStock - 1;
       campaign.soldCount = campaign.soldCount + 1;

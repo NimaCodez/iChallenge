@@ -1,5 +1,14 @@
 import { User } from 'src/modules/user/user.entity';
-import { Column, Entity, Index, JoinColumn, OneToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  OneToOne,
+  PrimaryGeneratedColumn,
+  Unique,
+} from 'typeorm';
 import { FlashSaleCampaign } from './flashsale-campaign.entity';
 
 @Entity({ name: 'flash_sale_purchase' })
@@ -8,14 +17,20 @@ export class FlashSalePurchase {
   @PrimaryGeneratedColumn()
   id: number;
 
+  @ManyToOne(() => User)
+  @JoinColumn({ name: 'user_id' })
+  user: User;
+
   @Column({ name: 'user_id' })
-  @OneToOne(() => User)
   @Index()
   userId: number;
 
+  @ManyToOne(() => FlashSaleCampaign)
+  @JoinColumn({ name: 'campaign_id' })
+  campaign: FlashSaleCampaign;
+
   @Column({ name: 'campaign_id' })
   @Index()
-  @OneToOne(() => FlashSaleCampaign)
   campaignId: number;
 
   @Column({ name: 'price_paid' })

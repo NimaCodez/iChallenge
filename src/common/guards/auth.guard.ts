@@ -5,8 +5,8 @@ export class AuthGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest();
     req.user = {
-      id: '',
-    }; // TODO
+      id: 1,
+    };
     return true;
   }
 }
